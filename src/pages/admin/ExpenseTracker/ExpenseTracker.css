@@ -383,7 +383,8 @@
 }
 
 .expense-tracker__filter-select {
-    width: 140px;
+    min-width: 155px;
+    width: auto;
     font-size: var(--font-size-xs);
     padding: 0.6rem 0.8rem;
     padding-right: 2rem;
@@ -681,6 +682,7 @@
 .expense-tracker__stats-filter {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: var(--spacing-xs);
 }
 
@@ -693,11 +695,12 @@
 }
 
 .expense-tracker__stats-filter select {
-    padding: 6px 12px;
+    width: auto;
+    padding: 6px 28px 6px 12px;
     font-size: var(--font-size-xs);
     border-radius: var(--radius-md);
     border: 1px solid var(--color-border);
-    background: var(--color-bg-input);
+    background-color: var(--color-bg-input);
     color: var(--color-text-primary);
 }
 
@@ -759,10 +762,18 @@
 
     .expense-tracker__stats-filter {
         width: 100%;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.5rem;
+    }
+
+    .expense-tracker__stats-filter label {
+        grid-column: 1 / -1;
     }
 
     .expense-tracker__stats-filter select {
-        flex: 1;
+        width: 100%;
+        min-width: 0;
     }
 
     .expense-tracker__card {
@@ -820,6 +831,7 @@
     }
 
     .expense-tracker__filter-select {
+        min-width: 0;
         width: 100%;
     }
 

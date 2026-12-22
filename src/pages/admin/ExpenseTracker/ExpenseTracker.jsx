@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { 
     getVehicleExpenses, 
     createVehicleExpense, 
@@ -61,10 +61,22 @@ export default function ExpenseTracker() {
     // Filter & Search State
     const [searchQuery, setSearchQuery] = useState('');
     const [filterMake, setFilterMake] = useState('All');
+    const [filterModel, setFilterModel] = useState('All');
     const [filterStatus, setFilterStatus] = useState('All');
     const [filterVatScheme, setFilterVatScheme] = useState('All');
     const [filterPurchaser, setFilterPurchaser] = useState('All');
     const [dashboardFilter, setDashboardFilter] = useState('All');
+    const [dashboardMake, setDashboardMake] = useState('All');
+    const [dashboardModel, setDashboardModel] = useState('All');
+    const [dashboardPurchaser, setDashboardPurchaser] = useState('All');
+
+    useEffect(() => {
+        const handleDataUpdated = () => {
+            setRecords(getVehicleExpenses());
+        };
+        window.addEventListener('vancar_data_updated', handleDataUpdated);
+        return () => window.removeEventListener('vancar_data_updated', handleDataUpdated);
+    }, []);
 
     // Sorting State
     const [sortField, setSortField] = useState('date');
@@ -317,8 +329,18 @@ export default function ExpenseTracker() {
     // Dashboard Statistics calculations with VAT and scheme metrics
     const stats = useMemo(() => {
         const filteredForStats = records.filter(r => {
-            if (dashboardFilter === 'Sold') return r.status === 'Sold';
-            if (dashboardFilter === 'Unsold') return r.status === 'In Stock';
+            if (dashboardFilter === 'Sold' && r.status !== 'Sold') return false;
+            if (dashboardFilter === 'Unsold' && r.status !== 'In Stock') return false;
+            if (dashboardMake !== 'All' && normalizeMake(r.make) !== dashboardMake) return false;
+            if (dashboardModel !== 'All' && (r.model || '').trim().toLowerCase() !== dashboardModel.toLowerCase()) return false;
+            if (dashboardPurchaser !== 'All') {
+                const attr = r.purchase_attribution || r.purchaseAttribution || '';
+                if (dashboardPurchaser === 'Unassigned') {
+                    if (attr) return false;
+                } else if (attr !== dashboardPurchaser) {
+                    return false;
+                }
+            }
             return true;
         });
 
@@ -386,7 +408,7 @@ export default function ExpenseTracker() {
             totalProfit,
             totalLoss
         };
-    }, [records, dashboardFilter]);
+    }, [records, dashboardFilter, dashboardMake, dashboardModel, dashboardPurchaser]);
 
     // Handle Main Form Submit
     const handleFormSubmit = (e) => {
@@ -522,10 +544,47 @@ export default function ExpenseTracker() {
         }
     };
 
-    // Unique standardized makes list for table filtering
+    // Only In-Stock records for Make & Model filter dropdowns
+    const inStockRecords = useMemo(() => {
+        return records.filter(r => (r.status || '').toLowerCase() !== 'sold');
+    }, [records]);
+
+    // Unique standardized makes list for table filtering (In Stock only)
     const tableMakes = useMemo(() => {
-        const makes = records.map(r => normalizeMake(r.make));
+        const makes = inStockRecords.map(r => normalizeMake(r.make)).filter(Boolean);
         return ['All', ...deduplicateMakes(makes)];
+    }, [inStockRecords]);
+
+    // Unique models list for Dashboard Overview stats filtering (In Stock only, scoped by selected Dashboard Make)
+    const dashboardModels = useMemo(() => {
+        const scoped = dashboardMake === 'All'
+            ? inStockRecords
+            : inStockRecords.filter(r => normalizeMake(r.make) === dashboardMake);
+        const models = [...new Set(
+            scoped.map(r => (r.model || '').trim()).filter(Boolean)
+        )].sort((a, b) => a.localeCompare(b));
+        return ['All', ...models];
+    }, [inStockRecords, dashboardMake]);
+
+    // Unique models list for table filtering (In Stock only, scoped by selected Make)
+    const tableModels = useMemo(() => {
+        const scoped = filterMake === 'All'
+            ? inStockRecords
+            : inStockRecords.filter(r => normalizeMake(r.make) === filterMake);
+        const models = [...new Set(
+            scoped.map(r => (r.model || '').trim()).filter(Boolean)
+        )].sort((a, b) => a.localeCompare(b));
+        return ['All', ...models];
+    }, [inStockRecords, filterMake]);
+
+    // Unique purchasers list for "Bought By" filter
+    const tablePurchasers = useMemo(() => {
+        const set = new Set(['Abbas purchase', 'Mehraan purchase']);
+        records.forEach(r => {
+            const attr = r.purchase_attribution || r.purchaseAttribution;
+            if (attr) set.add(attr);
+        });
+        return Array.from(set);
     }, [records]);
 
     // Sorted and Filtered records for table display
@@ -535,10 +594,11 @@ export default function ExpenseTracker() {
             const normMake = normalizeMake(r.make);
             const matchesSearch = 
                 normMake.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                r.model.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                (r.model || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
                 (r.registration && r.registration.toLowerCase().includes(searchQuery.toLowerCase()));
             
             const matchesMake = filterMake === 'All' || normMake === filterMake;
+            const matchesModel = filterModel === 'All' || (r.model || '').trim().toLowerCase() === filterModel.toLowerCase();
             
             let matchesStatus = true;
             if (filterStatus === 'Sold') {
@@ -548,9 +608,15 @@ export default function ExpenseTracker() {
             }
 
             const matchesVatScheme = filterVatScheme === 'All' || (r.vat_scheme || 'VAT Margin') === filterVatScheme;
-            const matchesPurchaser = filterPurchaser === 'All' || (r.purchase_attribution || r.purchaseAttribution) === filterPurchaser;
+            const purchaserAttr = r.purchase_attribution || r.purchaseAttribution || '';
+            const matchesPurchaser =
+                filterPurchaser === 'All'
+                    ? true
+                    : filterPurchaser === 'Unassigned'
+                        ? !purchaserAttr
+                        : purchaserAttr === filterPurchaser;
 
-            return matchesSearch && matchesMake && matchesStatus && matchesVatScheme && matchesPurchaser;
+            return matchesSearch && matchesMake && matchesModel && matchesStatus && matchesVatScheme && matchesPurchaser;
         });
 
         // 2. Sort
@@ -602,7 +668,7 @@ export default function ExpenseTracker() {
         });
 
         return filtered;
-    }, [records, searchQuery, filterMake, filterStatus, filterVatScheme, sortField, sortDirection]);
+    }, [records, searchQuery, filterMake, filterModel, filterStatus, filterVatScheme, filterPurchaser, sortField, sortDirection]);
 
     return (
         <div className="expense-tracker">
@@ -625,6 +691,55 @@ export default function ExpenseTracker() {
                         <option value="Sold">Sold Cars Only</option>
                         <option value="Unsold">Unsold Cars Only</option>
                     </select>
+                    <select
+                        value={dashboardMake}
+                        onChange={(e) => {
+                            setDashboardMake(e.target.value);
+                            setDashboardModel('All');
+                        }}
+                        className="form-select"
+                    >
+                        <option value="All">All Makes (In Stock)</option>
+                        {tableMakes.filter(m => m !== 'All').map(make => (
+                            <option key={make} value={make}>{make}</option>
+                        ))}
+                    </select>
+                    <select
+                        value={dashboardModel}
+                        onChange={(e) => setDashboardModel(e.target.value)}
+                        className="form-select"
+                    >
+                        <option value="All">All Models (In Stock)</option>
+                        {dashboardModels.filter(mdl => mdl !== 'All').map(model => (
+                            <option key={model} value={model}>{model}</option>
+                        ))}
+                    </select>
+                    <select
+                        value={dashboardPurchaser}
+                        onChange={(e) => setDashboardPurchaser(e.target.value)}
+                        className="form-select"
+                    >
+                        <option value="All">Bought By: All</option>
+                        {tablePurchasers.map(p => (
+                            <option key={p} value={p}>{p}</option>
+                        ))}
+                        <option value="Unassigned">Unassigned</option>
+                    </select>
+                    {(dashboardFilter !== 'All' || dashboardMake !== 'All' || dashboardModel !== 'All' || dashboardPurchaser !== 'All') && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setDashboardFilter('All');
+                                setDashboardMake('All');
+                                setDashboardModel('All');
+                                setDashboardPurchaser('All');
+                            }}
+                            className="btn btn--sm btn--outline"
+                            style={{ padding: '0.35rem 0.7rem' }}
+                        >
+                            Reset
+                        </button>
+                    )}
                 </div>
             </div>
 
@@ -1071,12 +1186,25 @@ export default function ExpenseTracker() {
                                 />
                                 <select 
                                     value={filterMake} 
-                                    onChange={(e) => setFilterMake(e.target.value)} 
+                                    onChange={(e) => {
+                                        setFilterMake(e.target.value);
+                                        setFilterModel('All');
+                                    }} 
                                     className="form-select expense-tracker__filter-select"
                                 >
-                                    <option value="All">All Makes</option>
+                                    <option value="All">All Makes (In Stock)</option>
                                     {tableMakes.filter(m => m !== 'All').map(make => (
                                         <option key={make} value={make}>{make}</option>
+                                    ))}
+                                </select>
+                                <select 
+                                    value={filterModel} 
+                                    onChange={(e) => setFilterModel(e.target.value)} 
+                                    className="form-select expense-tracker__filter-select"
+                                >
+                                    <option value="All">All Models (In Stock)</option>
+                                    {tableModels.filter(mdl => mdl !== 'All').map(model => (
+                                        <option key={model} value={model}>{model}</option>
                                     ))}
                                 </select>
                                 <select 
@@ -1102,10 +1230,29 @@ export default function ExpenseTracker() {
                                     onChange={(e) => setFilterPurchaser(e.target.value)} 
                                     className="form-select expense-tracker__filter-select"
                                 >
-                                    <option value="All">All Purchasers</option>
-                                    <option value="Abbas purchase">Abbas purchase</option>
-                                    <option value="Mehraan purchase">Mehraan purchase</option>
+                                    <option value="All">Bought By: All</option>
+                                    {tablePurchasers.map(p => (
+                                        <option key={p} value={p}>{p}</option>
+                                    ))}
+                                    <option value="Unassigned">Unassigned</option>
                                 </select>
+                                {(searchQuery || filterMake !== 'All' || filterModel !== 'All' || filterStatus !== 'All' || filterVatScheme !== 'All' || filterPurchaser !== 'All') && (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setSearchQuery('');
+                                            setFilterMake('All');
+                                            setFilterModel('All');
+                                            setFilterStatus('All');
+                                            setFilterVatScheme('All');
+                                            setFilterPurchaser('All');
+                                        }}
+                                        className="btn btn--sm btn--outline"
+                                        style={{ padding: '0.5rem 0.85rem' }}
+                                    >
+                                        Reset Filters
+                                    </button>
+                                )}
                             </div>
                         </div>
 

@@ -51,6 +51,145 @@
     box-shadow: 0 4px 12px rgba(85, 160, 31, 0.3);
 }
 
+/* Quick Time Period Pills */
+.ba-period-pills {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x pan-y;
+    padding-bottom: 0.5rem;
+    margin-bottom: 0.85rem;
+}
+
+.ba-period-pill {
+    padding: 0.45rem 0.9rem;
+    border-radius: 999px;
+    border: 1px solid var(--color-border);
+    background: #ffffff;
+    color: var(--color-text-secondary);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: all 0.15s ease;
+    font-family: inherit;
+}
+
+.ba-period-pill:hover {
+    border-color: #55A01F;
+    color: #3d7515;
+}
+
+.ba-period-pill--active {
+    background: #55A01F;
+    border-color: #55A01F;
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(85, 160, 31, 0.25);
+}
+
+.ba-period-pill--active:hover {
+    color: #ffffff;
+}
+
+/* Period Financial Summary Banner */
+.ba-period-summary {
+    background: #ffffff;
+    border: 1px solid var(--color-border);
+    border-radius: 14px;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+
+.ba-period-summary__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.ba-period-summary__title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: var(--color-text-primary);
+}
+
+.ba-period-summary__badge {
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 0.2rem 0.65rem;
+    border-radius: 999px;
+    background: rgba(85, 160, 31, 0.12);
+    color: #3d7515;
+    border: 1px solid rgba(85, 160, 31, 0.25);
+}
+
+.ba-period-summary__badge--purchaser {
+    background: rgba(59, 130, 246, 0.1);
+    color: #2563eb;
+    border-color: rgba(59, 130, 246, 0.25);
+}
+
+.ba-period-summary__meta {
+    font-size: 0.78rem;
+    color: var(--color-text-tertiary);
+    font-weight: 500;
+}
+
+.ba-period-summary__grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+}
+
+.ba-period-summary__stat {
+    background: var(--color-bg-secondary);
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    padding: 0.9rem 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+}
+
+.ba-period-summary__stat--highlight {
+    background: rgba(85, 160, 31, 0.06);
+    border-color: rgba(85, 160, 31, 0.28);
+}
+
+.ba-period-summary__label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-text-tertiary);
+}
+
+.ba-period-summary__value {
+    font-size: 1.35rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+}
+
+.ba-period-summary__sub {
+    font-size: 0.72rem;
+    color: var(--color-text-secondary);
+    line-height: 1.35;
+}
+
 /* Filters */
 .ba-filters {
     display: flex;
@@ -512,7 +651,8 @@
 }
 
 @media (max-width: 1024px) {
-    .ba-vat-summary__grid {
+    .ba-vat-summary__grid,
+    .ba-period-summary__grid {
         grid-template-columns: repeat(2, 1fr);
     }
 }
@@ -539,12 +679,15 @@
     .ba-filters { flex-direction: column; align-items: stretch; padding: 1rem; }
     .ba-filters__group { min-width: 100%; }
     .ba-clear-filters-btn { width: 100%; align-self: stretch; }
+    .ba-period-summary,
     .ba-vat-summary,
     .ba-chart-card,
     .ba-table-card { padding: 1rem; }
+    .ba-period-summary__value { font-size: 1.15rem; }
 }
 
 @media (max-width: 480px) {
     .ba-kpi-grid { grid-template-columns: 1fr; }
-    .ba-vat-summary__grid { grid-template-columns: 1fr; }
+    .ba-vat-summary__grid,
+    .ba-period-summary__grid { grid-template-columns: 1fr; }
 }

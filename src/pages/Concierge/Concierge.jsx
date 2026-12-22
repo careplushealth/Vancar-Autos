@@ -5,8 +5,8 @@ import './Concierge.css';
 
 const FAQS = [
     {
-        q: "Is there an upfront search fee or deposit to start?",
-        a: "No. Opening a vehicle search with Vancar Autos is completely free with zero upfront fees and no deposit. You only pay for the vehicle once we have located it, you have inspected and approved it, and we agree to proceed."
+        q: "Is a deposit required for the concierge sourcing service?",
+        a: "Yes. A deposit of 10% of the vehicle value is required for our concierge sourcing service. This deposit secures your bespoke search and goes toward the purchase of your sourced vehicle."
     },
     {
         q: "Am I obligated to buy the car you find?",
@@ -166,16 +166,17 @@ export default function Concierge() {
                     <p className="concierge__hero-subtitle">
                         Not sitting on our Manchester forecourt yet? Tell us your preferred make, model, specification, 
                         and budget. We'll search verified trade-only auctions and our nationwide dealer network to find 
-                        the exact vehicle you want — hand-inspected in our Manchester workshop with zero search fee and no obligation.
+                        the exact vehicle you want — hand-inspected in our Manchester workshop. Please note that a deposit 
+                        of 10% of the vehicle value is required for our concierge sourcing service.
                     </p>
 
                     {/* Trust Highlights */}
                     <div className="concierge__hero-pills">
                         <span className="concierge__pill">
-                            <span className="concierge__pill-check">✓</span> No Search Fee
+                            <span className="concierge__pill-check">✓</span> 10% Vehicle Value Deposit Required
                         </span>
                         <span className="concierge__pill">
-                            <span className="concierge__pill-check">✓</span> Zero Obligation
+                            <span className="concierge__pill-check">✓</span> Verified Trade Network
                         </span>
                         <span className="concierge__pill">
                             <span className="concierge__pill-check">✓</span> Multi-Point Workshop Inspected
@@ -202,9 +203,9 @@ export default function Concierge() {
                 <div className="container">
                     <div className="concierge__stats-grid">
                         <div className="concierge__stat-card">
-                            <span className="concierge__stat-number">£0</span>
-                            <span className="concierge__stat-label">Upfront Search Fee</span>
-                            <p className="concierge__stat-desc">Zero deposit required to begin your bespoke search.</p>
+                            <span className="concierge__stat-number">10%</span>
+                            <span className="concierge__stat-label">Vehicle Value Deposit</span>
+                            <p className="concierge__stat-desc">A deposit of 10% of the vehicle value is required for concierge sourcing.</p>
                         </div>
                         <div className="concierge__stat-card">
                             <span className="concierge__stat-number">1-3</span>
@@ -248,6 +249,7 @@ export default function Concierge() {
                             <ul className="concierge__step-list">
                                 <li>✓ Specify exact options & colours</li>
                                 <li>✓ Set your comfortable budget</li>
+                                <li>✓ 10% deposit of vehicle value required</li>
                                 <li>✓ Optional part exchange valuation</li>
                             </ul>
                         </div>
@@ -341,11 +343,11 @@ export default function Concierge() {
                 <div className="container">
                     <div className="concierge__form-wrapper">
                         <div className="concierge__form-header">
-                            <span className="concierge__form-pill">No Fee • No Obligation</span>
+                            <span className="concierge__form-pill">10% Deposit of Vehicle Value Required</span>
                             <h2 className="concierge__form-title">Submit Your Vehicle Brief</h2>
                             <p className="concierge__form-subtitle">
                                 Tell us the specifications you're looking for. Our Manchester concierge team will review your brief 
-                                and contact you with matched options within 24 hours.
+                                and contact you with matched options within 24 hours. Please note: a deposit of 10% of the vehicle value is required for this service.
                             </p>
                         </div>
 
@@ -631,6 +633,9 @@ export default function Concierge() {
                                 </div>
 
                                 <div className="concierge__form-footer">
+                                    <p className="concierge__footer-disclaimer" style={{ fontWeight: 600, color: 'var(--color-text-primary)', marginBottom: '0.5rem' }}>
+                                        ℹ️ Please note: A deposit of 10% of the vehicle value is required for our concierge sourcing service.
+                                    </p>
                                     <button
                                         type="submit"
                                         className="btn btn--primary btn--lg w-full md:w-auto"

@@ -75,9 +75,11 @@ export default function BusinessAnalytics() {
 
     // Filters
     const [periodFilter, setPeriodFilter] = useState('all');
+    const [customDays, setCustomDays] = useState('7');
     const [dateFrom, setDateFrom] = useState('');
     const [dateTo, setDateTo] = useState('');
     const [filterMake, setFilterMake] = useState('All');
+    const [filterModel, setFilterModel] = useState('All');
     const [filterGenCat, setFilterGenCat] = useState('All');
     const [filterStatus, setFilterStatus] = useState('All');
     const [filterVatScheme, setFilterVatScheme] = useState('All');
@@ -89,23 +91,101 @@ export default function BusinessAnalytics() {
     const [maxProfit, setMaxProfit] = useState('');
 
     useEffect(() => {
-        setVehicleExpenses(getVehicleExpenses());
-        setGeneralExpenses(getGeneralExpenses());
-        setInventoryCars(getCars());
+        const reload = () => {
+            setVehicleExpenses(getVehicleExpenses());
+            setGeneralExpenses(getGeneralExpenses());
+            setInventoryCars(getCars());
+        };
+        reload();
+        window.addEventListener('vancar_data_updated', reload);
+        return () => window.removeEventListener('vancar_data_updated', reload);
     }, []);
 
     const now = new Date();
     const thisYear = now.getFullYear();
     const thisMonth = now.getMonth();
 
+    // Human-readable label for active time period
+    const activePeriodLabel = useMemo(() => {
+        switch (periodFilter) {
+            case 'today': return 'Today';
+            case 'last_3_days': return 'Last 3 Days';
+            case 'last_7_days': return 'Last 7 Days';
+            case 'last_14_days': return 'Last 14 Days';
+            case 'last_30_days': return 'Last 30 Days';
+            case 'last_3_months': return 'Last 3 Months';
+            case 'last_6_months': return 'Last 6 Months';
+            case 'last_12_months': return 'Last 12 Months';
+            case 'this_week': return 'This Week';
+            case 'this_month': return 'This Month';
+            case 'last_month': return 'Last Month';
+            case 'this_quarter': return 'This Quarter';
+            case 'this_year': return `This Year (${thisYear})`;
+            case 'custom_days': {
+                const n = parseInt(customDays, 10);
+                return n > 0 ? `Last ${n} Day${n === 1 ? '' : 's'}` : 'Custom Days';
+            }
+            case 'custom': {
+                if (dateFrom && dateTo) return `${dateFrom} to ${dateTo}`;
+                if (dateFrom) return `From ${dateFrom}`;
+                if (dateTo) return `Up to ${dateTo}`;
+                return 'Custom Date Range';
+            }
+            default: return 'All Time';
+        }
+    }, [periodFilter, customDays, dateFrom, dateTo, thisYear]);
+
     // Calculate helper for date comparison
     const isWithinPeriod = (dateStr) => {
-        if (!dateStr) return true;
+        if (periodFilter === 'all') return true;
+        if (!dateStr) return false;
         const d = new Date(dateStr.length === 10 ? dateStr + 'T00:00:00' : dateStr);
-        if (isNaN(d.getTime())) return true;
+        if (isNaN(d.getTime())) return false;
+
+        const startOfDaysAgo = (days) => {
+            const cutoff = new Date(now);
+            cutoff.setHours(0, 0, 0, 0);
+            cutoff.setDate(cutoff.getDate() - Math.max(0, days - 1));
+            return cutoff;
+        };
+
+        const startOfMonthsAgo = (months) => {
+            const cutoff = new Date(now);
+            cutoff.setHours(0, 0, 0, 0);
+            cutoff.setMonth(cutoff.getMonth() - months);
+            return cutoff;
+        };
 
         if (periodFilter === 'today') {
             return d.toDateString() === now.toDateString();
+        }
+        if (periodFilter === 'last_3_days') {
+            return d >= startOfDaysAgo(3);
+        }
+        if (periodFilter === 'last_7_days') {
+            return d >= startOfDaysAgo(7);
+        }
+        if (periodFilter === 'last_14_days') {
+            return d >= startOfDaysAgo(14);
+        }
+        if (periodFilter === 'last_30_days') {
+            return d >= startOfDaysAgo(30);
+        }
+        if (periodFilter === 'last_3_months') {
+            return d >= startOfMonthsAgo(3);
+        }
+        if (periodFilter === 'last_6_months') {
+            return d >= startOfMonthsAgo(6);
+        }
+        if (periodFilter === 'last_12_months') {
+            return d >= startOfMonthsAgo(12);
+        }
+        if (periodFilter === 'custom_days') {
+            const days = parseInt(customDays, 10);
+            if (!isNaN(days) && days > 0) {
+                return d >= startOfDaysAgo(days);
+            }
+            return true;
         }
         if (periodFilter === 'this_week') {
             const startOfWeek = new Date(now);
@@ -129,10 +209,16 @@ export default function BusinessAnalytics() {
         if (periodFilter === 'this_year') {
             return d.getFullYear() === thisYear;
         }
-        if (periodFilter === 'custom' && dateFrom && dateTo) {
-            const from = new Date(dateFrom + 'T00:00:00');
-            const to = new Date(dateTo + 'T23:59:59');
-            return d >= from && d <= to;
+        if (periodFilter === 'custom') {
+            if (dateFrom) {
+                const from = new Date(dateFrom + 'T00:00:00');
+                if (d < from) return false;
+            }
+            if (dateTo) {
+                const to = new Date(dateTo + 'T23:59:59');
+                if (d > to) return false;
+            }
+            return true;
         }
         return true;
     };
@@ -142,6 +228,7 @@ export default function BusinessAnalytics() {
         return vehicleExpenses.filter(r => {
             const normMake = normalizeMake(r.make);
             if (filterMake !== 'All' && normMake !== filterMake) return false;
+            if (filterModel !== 'All' && (r.model || '').trim().toLowerCase() !== filterModel.toLowerCase()) return false;
             const isSold = r.status === 'Sold' || r.status === 'sold';
             if (filterStatus !== 'All') {
                 if (filterStatus === 'Sold' && !isSold) return false;
@@ -153,8 +240,12 @@ export default function BusinessAnalytics() {
                 if (!hasType) return false;
             }
             if (filterPurchaseAttribution !== 'All') {
-                const attr = r.purchase_attribution || r.purchaseAttribution;
-                if (attr !== filterPurchaseAttribution) return false;
+                const attr = r.purchase_attribution || r.purchaseAttribution || '';
+                if (filterPurchaseAttribution === 'Unassigned') {
+                    if (attr) return false;
+                } else if (attr !== filterPurchaseAttribution) {
+                    return false;
+                }
             }
             const rev = parseFloat(r.selling_price || 0);
             if (minRevenue !== '' && rev < parseFloat(minRevenue)) return false;
@@ -166,43 +257,77 @@ export default function BusinessAnalytics() {
 
             return isWithinPeriod(r.created_at);
         });
-    }, [vehicleExpenses, filterMake, filterStatus, filterVatScheme, filterExpType, filterPurchaseAttribution, minRevenue, maxRevenue, minProfit, maxProfit, periodFilter, dateFrom, dateTo]);
+    }, [vehicleExpenses, filterMake, filterModel, filterStatus, filterVatScheme, filterExpType, filterPurchaseAttribution, minRevenue, maxRevenue, minProfit, maxProfit, periodFilter, customDays, dateFrom, dateTo]);
 
     // Filter general expenses
     const filteredGeneral = useMemo(() => {
         return generalExpenses.filter(r => {
             if (filterGenCat !== 'All' && r.category !== filterGenCat) return false;
             if (filterPurchaseAttribution !== 'All') {
-                const attr = r.purchase_attribution || r.purchaseAttribution;
-                if (attr !== filterPurchaseAttribution) return false;
+                const attr = r.purchase_attribution || r.purchaseAttribution || '';
+                if (filterPurchaseAttribution === 'Unassigned') {
+                    if (attr) return false;
+                } else if (attr !== filterPurchaseAttribution) {
+                    return false;
+                }
             }
             return isWithinPeriod(r.date);
         });
-    }, [generalExpenses, filterGenCat, filterPurchaseAttribution, periodFilter, dateFrom, dateTo]);
+    }, [generalExpenses, filterGenCat, filterPurchaseAttribution, periodFilter, customDays, dateFrom, dateTo]);
 
-    // Overall purchaser spend summary for comparison
+    // Overall purchaser spend & earnings summary for comparison
     const purchaserSpendSummary = useMemo(() => {
         let abbasVehicles = 0;
+        let abbasSoldCount = 0;
         let abbasVehiclesBuy = 0;
         let abbasVehiclesPrep = 0;
         let abbasGenExp = 0;
+        let abbasRevenue = 0;
+        let abbasNetProfit = 0;
 
         let mehraanVehicles = 0;
+        let mehraanSoldCount = 0;
         let mehraanVehiclesBuy = 0;
         let mehraanVehiclesPrep = 0;
         let mehraanGenExp = 0;
+        let mehraanRevenue = 0;
+        let mehraanNetProfit = 0;
 
         vehicleExpenses.forEach(r => {
             if (!isWithinPeriod(r.created_at)) return;
             const carAttr = r.purchase_attribution || r.purchaseAttribution;
             const buy = parseFloat(r.buying_price || 0);
+            const isSold = r.status === 'Sold' || r.status === 'sold';
+            const selling = isSold ? parseFloat(r.selling_price || 0) : 0;
+            const netExp = (r.expenses || []).reduce((s, e) => s + parseFloat(e.netAmount ?? e.amount ?? 0), 0);
+            const scheme = r.vat_scheme || 'VAT Margin';
+            let outVat = 0;
+            if (isSold) {
+                if (scheme === 'VAT Commercial') {
+                    outVat = selling * 0.20;
+                } else {
+                    const margin = selling - buy - netExp;
+                    outVat = margin > 0 ? margin * (1 / 6) : 0;
+                }
+            }
+            const vehicleNetProfit = isSold ? (selling - buy - netExp - outVat) : 0;
 
             if (carAttr === 'Abbas purchase') {
                 abbasVehicles++;
                 abbasVehiclesBuy += buy;
+                if (isSold) {
+                    abbasSoldCount++;
+                    abbasRevenue += selling;
+                    abbasNetProfit += vehicleNetProfit;
+                }
             } else if (carAttr === 'Mehraan purchase') {
                 mehraanVehicles++;
                 mehraanVehiclesBuy += buy;
+                if (isSold) {
+                    mehraanSoldCount++;
+                    mehraanRevenue += selling;
+                    mehraanNetProfit += vehicleNetProfit;
+                }
             }
 
             (r.expenses || []).forEach(e => {
@@ -231,20 +356,26 @@ export default function BusinessAnalytics() {
         return {
             abbas: {
                 count: abbasVehicles,
+                soldCount: abbasSoldCount,
                 buy: abbasVehiclesBuy,
                 prep: abbasVehiclesPrep,
                 general: abbasGenExp,
-                total: abbasVehiclesBuy + abbasVehiclesPrep + abbasGenExp
+                total: abbasVehiclesBuy + abbasVehiclesPrep + abbasGenExp,
+                revenue: abbasRevenue,
+                netProfit: abbasNetProfit - abbasGenExp
             },
             mehraan: {
                 count: mehraanVehicles,
+                soldCount: mehraanSoldCount,
                 buy: mehraanVehiclesBuy,
                 prep: mehraanVehiclesPrep,
                 general: mehraanGenExp,
-                total: mehraanVehiclesBuy + mehraanVehiclesPrep + mehraanGenExp
+                total: mehraanVehiclesBuy + mehraanVehiclesPrep + mehraanGenExp,
+                revenue: mehraanRevenue,
+                netProfit: mehraanNetProfit - mehraanGenExp
             }
         };
-    }, [vehicleExpenses, generalExpenses, periodFilter, dateFrom, dateTo]);
+    }, [vehicleExpenses, generalExpenses, periodFilter, customDays, dateFrom, dateTo]);
 
     // Comprehensive Financial Metrics Audit
     const kpis = useMemo(() => {
@@ -441,8 +572,26 @@ export default function BusinessAnalytics() {
         };
     }, []);
 
-    // Unique standardized makes for filter
+    // Unique standardized makes, models, and purchasers for filter
     const makes = useMemo(() => ['All', ...deduplicateMakes(vehicleExpenses.map(r => r.make))], [vehicleExpenses]);
+    const models = useMemo(() => {
+        const scoped = filterMake === 'All'
+            ? vehicleExpenses
+            : vehicleExpenses.filter(r => normalizeMake(r.make) === filterMake);
+        return ['All', ...[...new Set(scoped.map(r => (r.model || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b))];
+    }, [vehicleExpenses, filterMake]);
+    const purchaserOptions = useMemo(() => {
+        const set = new Set(['Abbas purchase', 'Mehraan purchase']);
+        vehicleExpenses.forEach(r => {
+            const attr = r.purchase_attribution || r.purchaseAttribution;
+            if (attr) set.add(attr);
+        });
+        generalExpenses.forEach(r => {
+            const attr = r.purchase_attribution || r.purchaseAttribution;
+            if (attr) set.add(attr);
+        });
+        return Array.from(set);
+    }, [vehicleExpenses, generalExpenses]);
     const genCats = useMemo(() => ['All', ...new Set(generalExpenses.map(r => r.category))].sort(), [generalExpenses]);
 
     const DONUT_COLORS = [GREEN, ORANGE, AMBER, PURPLE, PINK, CYAN, '#f97316', '#64748b'];
@@ -510,21 +659,68 @@ export default function BusinessAnalytics() {
                 </button>
             </header>
 
+            {/* Quick Time Period Bar */}
+            <div className="ba-period-pills">
+                {[
+                    { id: 'all', label: 'All Time' },
+                    { id: 'today', label: 'Today' },
+                    { id: 'last_7_days', label: 'Last 7 Days' },
+                    { id: 'last_14_days', label: 'Last 14 Days' },
+                    { id: 'last_30_days', label: 'Last 30 Days' },
+                    { id: 'last_3_months', label: 'Last 3 Months' },
+                    { id: 'last_6_months', label: 'Last 6 Months' },
+                    { id: 'last_12_months', label: 'Last 12 Months' },
+                    { id: 'custom_days', label: 'Last X Days' },
+                    { id: 'custom', label: 'Custom Range' }
+                ].map(p => (
+                    <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => setPeriodFilter(p.id)}
+                        className={`ba-period-pill ${periodFilter === p.id ? 'ba-period-pill--active' : ''}`}
+                    >
+                        {p.label}
+                    </button>
+                ))}
+            </div>
+
             {/* Filters */}
             <section className="ba-filters">
                 <div className="ba-filters__group">
-                    <label className="ba-filters__label">Period</label>
+                    <label className="ba-filters__label">Time Period</label>
                     <select value={periodFilter} onChange={e => setPeriodFilter(e.target.value)} className="ba-filters__select">
                         <option value="all">All Time</option>
                         <option value="today">Today</option>
+                        <option value="last_3_days">Last 3 Days</option>
+                        <option value="last_7_days">Last 7 Days</option>
+                        <option value="last_14_days">Last 14 Days</option>
+                        <option value="last_30_days">Last 30 Days</option>
+                        <option value="last_3_months">Last 3 Months</option>
+                        <option value="last_6_months">Last 6 Months</option>
+                        <option value="last_12_months">Last 12 Months</option>
                         <option value="this_week">This Week</option>
                         <option value="this_month">This Month</option>
                         <option value="last_month">Last Month</option>
                         <option value="this_quarter">This Quarter</option>
                         <option value="this_year">This Year ({thisYear})</option>
+                        <option value="custom_days">Last X Days...</option>
                         <option value="custom">Custom Date Range</option>
                     </select>
                 </div>
+                {periodFilter === 'custom_days' && (
+                    <div className="ba-filters__group">
+                        <label className="ba-filters__label">Number of Days</label>
+                        <input
+                            type="number"
+                            min="1"
+                            max="3650"
+                            placeholder="e.g. 5"
+                            value={customDays}
+                            onChange={e => setCustomDays(e.target.value)}
+                            className="ba-filters__input"
+                        />
+                    </div>
+                )}
                 {periodFilter === 'custom' && (
                     <>
                         <div className="ba-filters__group">
@@ -538,17 +734,32 @@ export default function BusinessAnalytics() {
                     </>
                 )}
                 <div className="ba-filters__group">
-                    <label className="ba-filters__label">Purchase Attribution</label>
+                    <label className="ba-filters__label">Bought By (Purchaser)</label>
                     <select value={filterPurchaseAttribution} onChange={e => setFilterPurchaseAttribution(e.target.value)} className="ba-filters__select">
-                        <option value="All">All Purchases</option>
-                        <option value="Abbas purchase">Abbas purchase</option>
-                        <option value="Mehraan purchase">Mehraan purchase</option>
+                        <option value="All">All Purchasers</option>
+                        {purchaserOptions.map(p => (
+                            <option key={p} value={p}>{p}</option>
+                        ))}
+                        <option value="Unassigned">Unassigned</option>
                     </select>
                 </div>
                 <div className="ba-filters__group">
                     <label className="ba-filters__label">Make</label>
-                    <select value={filterMake} onChange={e => setFilterMake(e.target.value)} className="ba-filters__select">
+                    <select
+                        value={filterMake}
+                        onChange={e => {
+                            setFilterMake(e.target.value);
+                            setFilterModel('All');
+                        }}
+                        className="ba-filters__select"
+                    >
                         {makes.map(m => <option key={m} value={m}>{m}</option>)}
+                    </select>
+                </div>
+                <div className="ba-filters__group">
+                    <label className="ba-filters__label">Model</label>
+                    <select value={filterModel} onChange={e => setFilterModel(e.target.value)} className="ba-filters__select">
+                        {models.map(mdl => <option key={mdl} value={mdl}>{mdl === 'All' ? 'All Models' : mdl}</option>)}
                     </select>
                 </div>
                 <div className="ba-filters__group">
@@ -587,9 +798,9 @@ export default function BusinessAnalytics() {
                     <label className="ba-filters__label">Min Profit (£)</label>
                     <input type="number" placeholder="e.g. 500" value={minProfit} onChange={e => setMinProfit(e.target.value)} className="ba-filters__input" />
                 </div>
-                {(filterMake !== 'All' || filterStatus !== 'All' || filterVatScheme !== 'All' || filterExpType !== 'All' || filterGenCat !== 'All' || filterPurchaseAttribution !== 'All' || minRevenue || maxRevenue || minProfit || maxProfit || periodFilter !== 'all') && (
+                {(filterMake !== 'All' || filterModel !== 'All' || filterStatus !== 'All' || filterVatScheme !== 'All' || filterExpType !== 'All' || filterGenCat !== 'All' || filterPurchaseAttribution !== 'All' || minRevenue || maxRevenue || minProfit || maxProfit || periodFilter !== 'all') && (
                     <button className="ba-clear-filters-btn" onClick={() => {
-                        setPeriodFilter('all'); setFilterMake('All'); setFilterStatus('All'); setFilterVatScheme('All');
+                        setPeriodFilter('all'); setCustomDays('7'); setFilterMake('All'); setFilterModel('All'); setFilterStatus('All'); setFilterVatScheme('All');
                         setFilterExpType('All'); setFilterGenCat('All'); setFilterPurchaseAttribution('All'); setMinRevenue(''); setMaxRevenue('');
                         setMinProfit(''); setMaxProfit(''); setDateFrom(''); setDateTo('');
                     }}>
@@ -598,27 +809,85 @@ export default function BusinessAnalytics() {
                 )}
             </section>
 
-            {/* Purchaser Spend Summary Cards */}
+            {/* Period Financial Overview Banner (What We Spent vs What We Made) */}
+            <section className="ba-period-summary">
+                <div className="ba-period-summary__header">
+                    <div className="ba-period-summary__title">
+                        <span>Financial Summary</span>
+                        <span className="ba-period-summary__badge">{activePeriodLabel}</span>
+                        {filterPurchaseAttribution !== 'All' && (
+                            <span className="ba-period-summary__badge ba-period-summary__badge--purchaser">
+                                👤 {filterPurchaseAttribution}
+                            </span>
+                        )}
+                        {filterMake !== 'All' && (
+                            <span className="ba-period-summary__badge ba-period-summary__badge--purchaser">
+                                🚗 {filterMake}{filterModel !== 'All' ? ` ${filterModel}` : ''}
+                            </span>
+                        )}
+                    </div>
+                    <span className="ba-period-summary__meta">
+                        {filteredVehicle.length} vehicle{filteredVehicle.length === 1 ? '' : 's'} &bull; {kpis.vehiclesSold} sold &bull; {filteredGeneral.length} general expense{filteredGeneral.length === 1 ? '' : 's'}
+                    </span>
+                </div>
+                <div className="ba-period-summary__grid">
+                    <div className="ba-period-summary__stat">
+                        <span className="ba-period-summary__label">Total Made (Sales Revenue)</span>
+                        <strong className="ba-period-summary__value" style={{ color: '#55A01F' }}>{fmtFull(kpis.totalRevenue)}</strong>
+                        <span className="ba-period-summary__sub">From {kpis.vehiclesSold} sold vehicle{kpis.vehiclesSold === 1 ? '' : 's'}</span>
+                    </div>
+                    <div className="ba-period-summary__stat">
+                        <span className="ba-period-summary__label">Total Expenses (All Costs)</span>
+                        <strong className="ba-period-summary__value" style={{ color: '#ef4444' }}>{fmtFull(kpis.totalExpenses)}</strong>
+                        <span className="ba-period-summary__sub">Buying {fmt(kpis.soldVehiclesBuyingCost)} + Prep {fmt(kpis.totalGrossVehicleExpenses)} + General {fmt(kpis.totalGeneralExpenses)}</span>
+                    </div>
+                    <div className="ba-period-summary__stat">
+                        <span className="ba-period-summary__label">Prep & General Expenses</span>
+                        <strong className="ba-period-summary__value" style={{ color: '#f59e0b' }}>{fmtFull(kpis.totalGrossVehicleExpenses + kpis.totalGeneralExpenses)}</strong>
+                        <span className="ba-period-summary__sub">Vehicle prep {fmt(kpis.totalGrossVehicleExpenses)} + Overheads {fmt(kpis.totalGeneralExpenses)}</span>
+                    </div>
+                    <div className="ba-period-summary__stat ba-period-summary__stat--highlight">
+                        <span className="ba-period-summary__label">Net Profit / Loss Made</span>
+                        <strong className="ba-period-summary__value" style={{ color: kpis.totalNetProfit >= 0 ? '#55A01F' : '#ef4444' }}>
+                            {kpis.totalNetProfit >= 0 ? '+' : ''}{fmtFull(kpis.totalNetProfit)}
+                        </strong>
+                        <span className="ba-period-summary__sub">Gross Profit: {fmt(kpis.grossProfit)}</span>
+                    </div>
+                </div>
+            </section>
+
+            {/* Purchaser Spend & Earnings Summary Cards */}
             <section style={{ marginBottom: '24px' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '16px' }}>
                     {/* Abbas Spend Card */}
-                    <div style={{
-                        background: 'var(--color-bg-card)',
-                        border: '1px solid rgba(59, 130, 246, 0.3)',
-                        borderRadius: 'var(--radius-xl)',
-                        padding: '20px',
-                        boxShadow: 'var(--shadow-sm)'
-                    }}>
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
+                    <div
+                        onClick={() => setFilterPurchaseAttribution(prev => prev === 'Abbas purchase' ? 'All' : 'Abbas purchase')}
+                        title="Click to filter analytics by Abbas purchase"
+                        style={{
+                            background: 'var(--color-bg-card)',
+                            border: filterPurchaseAttribution === 'Abbas purchase' ? '2px solid #3b82f6' : '1px solid rgba(59, 130, 246, 0.3)',
+                            borderRadius: 'var(--radius-xl)',
+                            padding: '20px',
+                            boxShadow: filterPurchaseAttribution === 'Abbas purchase' ? '0 0 0 3px rgba(59, 130, 246, 0.15)' : 'var(--shadow-sm)',
+                            cursor: 'pointer',
+                            transition: 'all 0.2s ease'
+                        }}
+                    >
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px', gap: '8px', flexWrap: 'wrap' }}>
                             <span style={{ fontSize: '13px', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '0.05em', color: '#3b82f6' }}>
-                                👤 Abbas Purchase Summary
+                                👤 Abbas Purchase Summary {filterPurchaseAttribution === 'Abbas purchase' ? '✓' : ''}
                             </span>
                             <span style={{ fontSize: '12px', background: 'rgba(59, 130, 246, 0.15)', color: '#3b82f6', padding: '2px 8px', borderRadius: '10px', fontWeight: '600' }}>
-                                {purchaserSpendSummary.abbas.count} Vehicles
+                                {purchaserSpendSummary.abbas.count} Vehicles ({purchaserSpendSummary.abbas.soldCount} Sold)
                             </span>
                         </div>
-                        <div style={{ fontSize: '24px', fontWeight: '800', color: 'var(--color-text)', marginBottom: '12px' }}>
-                            {fmtFull(purchaserSpendSummary.abbas.total)} <span style={{ fontSize: '12px', fontWeight: 'normal', color: 'var(--color-text-secondary)' }}>Total Spend</span>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
+                            <div style={{ fontSize: '24px', fontWeight: '800', color: 'var(--color-text)' }}>
+                                {fmtFull(purchaserSpendSummary.abbas.total)} <span style={{ fontSize: '12px', fontWeight: 'normal', color: 'var(--color-text-secondary)' }}>Total Spend</span>
+                            </div>
+                            <div style={{ fontSize: '13px', fontWeight: '700', color: purchaserSpendSummary.abbas.netProfit >= 0 ? '#55A01F' : '#ef4444' }}>
+                                Made: {fmt(purchaserSpendSummary.abbas.revenue)} ({purchaserSpendSummary.abbas.netProfit >= 0 ? '+' : ''}{fmt(purchaserSpendSummary.abbas.netProfit)} Net)
+                            </div>
                         </div>
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px', fontSize: '12px', borderTop: '1px solid var(--color-border)', paddingTop: '12px' }}>
                             <div>
@@ -637,23 +906,34 @@ export default function BusinessAnalytics() {
                     </div>
 
                     {/* Mehraan Spend Card */}
-                    <div style={{
-                        background: 'var(--color-bg-card)',
-                        border: '1px solid rgba(168, 85, 247, 0.3)',
-                        borderRadius: 'var(--radius-xl)',
-                        padding: '20px',
-                        boxShadow: 'var(--shadow-sm)'
-                    }}>
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
+                    <div
+                        onClick={() => setFilterPurchaseAttribution(prev => prev === 'Mehraan purchase' ? 'All' : 'Mehraan purchase')}
+                        title="Click to filter analytics by Mehraan purchase"
+                        style={{
+                            background: 'var(--color-bg-card)',
+                            border: filterPurchaseAttribution === 'Mehraan purchase' ? '2px solid #a855f7' : '1px solid rgba(168, 85, 247, 0.3)',
+                            borderRadius: 'var(--radius-xl)',
+                            padding: '20px',
+                            boxShadow: filterPurchaseAttribution === 'Mehraan purchase' ? '0 0 0 3px rgba(168, 85, 247, 0.15)' : 'var(--shadow-sm)',
+                            cursor: 'pointer',
+                            transition: 'all 0.2s ease'
+                        }}
+                    >
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px', gap: '8px', flexWrap: 'wrap' }}>
                             <span style={{ fontSize: '13px', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '0.05em', color: '#a855f7' }}>
-                                👤 Mehraan Purchase Summary
+                                👤 Mehraan Purchase Summary {filterPurchaseAttribution === 'Mehraan purchase' ? '✓' : ''}
                             </span>
                             <span style={{ fontSize: '12px', background: 'rgba(168, 85, 247, 0.15)', color: '#a855f7', padding: '2px 8px', borderRadius: '10px', fontWeight: '600' }}>
-                                {purchaserSpendSummary.mehraan.count} Vehicles
+                                {purchaserSpendSummary.mehraan.count} Vehicles ({purchaserSpendSummary.mehraan.soldCount} Sold)
                             </span>
                         </div>
-                        <div style={{ fontSize: '24px', fontWeight: '800', color: 'var(--color-text)', marginBottom: '12px' }}>
-                            {fmtFull(purchaserSpendSummary.mehraan.total)} <span style={{ fontSize: '12px', fontWeight: 'normal', color: 'var(--color-text-secondary)' }}>Total Spend</span>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
+                            <div style={{ fontSize: '24px', fontWeight: '800', color: 'var(--color-text)' }}>
+                                {fmtFull(purchaserSpendSummary.mehraan.total)} <span style={{ fontSize: '12px', fontWeight: 'normal', color: 'var(--color-text-secondary)' }}>Total Spend</span>
+                            </div>
+                            <div style={{ fontSize: '13px', fontWeight: '700', color: purchaserSpendSummary.mehraan.netProfit >= 0 ? '#55A01F' : '#ef4444' }}>
+                                Made: {fmt(purchaserSpendSummary.mehraan.revenue)} ({purchaserSpendSummary.mehraan.netProfit >= 0 ? '+' : ''}{fmt(purchaserSpendSummary.mehraan.netProfit)} Net)
+                            </div>
                         </div>
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px', fontSize: '12px', borderTop: '1px solid var(--color-border)', paddingTop: '12px' }}>
                             <div>
