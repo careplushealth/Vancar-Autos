@@ -1816,9 +1816,9 @@ export default function GarageInvoiceGenerator() {
             {showPreviewModal && (
                 <div className="gig-modal-backdrop" onClick={() => setShowPreviewModal(false)}>
                     <div className="gig-modal-content" onClick={(e) => e.stopPropagation()}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.75rem' }}>
+                        <div className="gig-modal-preview-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.75rem', flexWrap: 'wrap', gap: '0.5rem' }}>
                             <h2 style={{ fontSize: '1.25rem', fontWeight: 700, margin: 0 }}>Invoice Full Preview</h2>
-                            <div style={{ display: 'flex', gap: '0.75rem' }}>
+                            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                                 <button
                                     type="button"
                                     className="btn btn--secondary btn--sm"
@@ -1849,7 +1849,7 @@ export default function GarageInvoiceGenerator() {
                             </div>
                         </div>
 
-                        <div style={{ background: '#64748b', padding: '1.5rem', borderRadius: '8px', display: 'flex', justifyContent: 'center' }}>
+                        <div className="gig-modal-preview-wrap" style={{ background: '#64748b', padding: '1.5rem', borderRadius: '8px', display: 'flex', justifyContent: 'center', overflowX: 'auto' }}>
                             {renderInvoiceDocument(true)}
                         </div>
                     </div>

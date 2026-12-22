@@ -29,6 +29,10 @@
     align-items: start;
 }
 
+.vdg-main-grid > * {
+    min-width: 0;
+}
+
 @media (max-width: 1200px) {
     .vdg-main-grid {
         grid-template-columns: 1fr;
@@ -233,6 +237,9 @@
 
 /* Right Panel: Live Document Preview */
 .vdg-preview-panel {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
     background: #475569;
     border-radius: 12px;
     padding: 1.5rem;
@@ -241,6 +248,9 @@
     flex-direction: column;
     align-items: center;
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x pan-y;
+    box-sizing: border-box;
 }
 
 .vdg-zoom-bar {
@@ -454,6 +464,47 @@
     border-top: 1px solid #e2e8f0;
     padding-top: 4px;
     margin-top: 4px;
+}
+
+/* Mobile Responsiveness */
+@media (max-width: 768px) {
+    .vdg-container {
+        padding: 0;
+    }
+
+    .vdg-header .vdg-title {
+        font-size: 1.4rem;
+    }
+
+    .vdg-form-card,
+    .vdg-history-card {
+        padding: 1rem 0.875rem;
+    }
+
+    .vdg-preview-panel {
+        padding: 1rem 0.5rem;
+        align-items: flex-start;
+    }
+
+    .vdg-zoom-bar {
+        align-self: center;
+    }
+
+    .vdg-doc-scale-wrapper {
+        transform-origin: top left;
+        margin: 0 auto;
+    }
+
+    .vdg-history-item {
+        gap: 0.5rem;
+        flex-wrap: wrap;
+    }
+}
+
+@media (max-width: 480px) {
+    .vdg-sig-options {
+        grid-template-columns: 1fr;
+    }
 }
 
 /* Print CSS overrides */

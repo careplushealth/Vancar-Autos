@@ -35,6 +35,10 @@
     }
 }
 
+.invoice-generator__layout > * {
+    min-width: 0;
+}
+
 .invoice-generator__form-panel {
     min-height: 100vh;
 }
@@ -48,6 +52,28 @@
 @media (max-width: 1200px) {
     .invoice-generator__preview-panel {
         position: static;
+    }
+
+    .invoice-generator__form-panel {
+        min-height: auto;
+    }
+}
+
+@media (max-width: 768px) {
+    .invoice-generator {
+        padding: 0;
+    }
+
+    .invoice-generator__form-panel {
+        padding: 1rem !important;
+    }
+
+    .invoice-generator__preview-panel > div:first-child {
+        padding: 1rem !important;
+    }
+
+    .form-section {
+        padding: 0.875rem;
     }
 }
 
@@ -122,10 +148,14 @@
 
 /* History List Table & Sideways Scroll Container */
 .table-responsive {
+    display: block;
     width: 100%;
     max-width: 100%;
     overflow-x: auto;
+    overflow-y: visible;
     -webkit-overflow-scrolling: touch;
+    touch-action: pan-x pan-y;
+    overscroll-behavior-x: contain;
     border-radius: 12px;
     border: 1px solid #e2e8f0;
     background: #ffffff;
@@ -197,11 +227,19 @@
 .invoice-generator__preview-container {
     box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.2);
     padding: var(--spacing-lg);
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x pan-y;
 }
 
 @media (max-width: 640px) {
     .invoice-generator__preview-container {
         padding: var(--spacing-sm);
+        justify-content: flex-start;
+    }
+
+    .invoice-pdf-scale-wrapper {
+        margin: 0 auto;
     }
 }
 

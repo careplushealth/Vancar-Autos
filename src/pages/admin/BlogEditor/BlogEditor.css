@@ -85,4 +85,9 @@
     .blog-editor__sidebar {
         flex-direction: column;
     }
+
+    .blog-editor__main,
+    .blog-editor__panel {
+        padding: 1rem 0.875rem;
+    }
 }

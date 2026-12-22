@@ -960,7 +960,7 @@ export default function InvoiceGenerator() {
             </header>
 
             {viewMode === 'list' ? (
-                <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm overflow-hidden max-w-full">
+                <div className="bg-white p-3.5 sm:p-6 rounded-2xl border border-slate-100 shadow-sm max-w-full min-w-0">
                     {/* Invoice Generator Tabs */}
                     <div className="flex flex-wrap items-center gap-2 mb-5 pb-3 border-b border-slate-100">
                         <button
@@ -1199,11 +1199,11 @@ export default function InvoiceGenerator() {
                 <div className="invoice-generator__layout">
                     {/* Left Panel: Forms Panel */}
                     <div className="invoice-generator__form-panel bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
-                        <div className="flex justify-between items-center mb-6 pb-2 border-b">
+                        <div className="flex flex-wrap justify-between items-center gap-2 mb-6 pb-2 border-b">
                             <h3 className="font-bold text-slate-800 text-sm">Invoice Editor</h3>
-                            <div className="flex gap-2">
+                            <div className="flex gap-2 w-full sm:w-auto">
                                 <select 
-                                    className="form-select py-1.5 px-3 text-xs w-auto bg-slate-50 font-medium"
+                                    className="form-select py-1.5 px-3 text-xs w-full sm:w-auto max-w-full bg-slate-50 font-medium"
                                     value={selectedCarId}
                                     onChange={handleCarPrefillChange}
                                 >
@@ -1638,7 +1638,7 @@ export default function InvoiceGenerator() {
                             </div>
                         </div>
 
-                        <div ref={containerRef} className="invoice-generator__preview-container bg-slate-900 rounded-2xl overflow-hidden flex justify-center shadow-inner border border-slate-950">
+                        <div ref={containerRef} className="invoice-generator__preview-container bg-slate-900 rounded-2xl overflow-x-auto flex justify-center shadow-inner border border-slate-950">
                             {/* Real A4 preview template */}
                             <div className="invoice-pdf-scale-wrapper" style={{ width: `${210 * scale}mm`, height: `${297 * scale}mm`, overflow: 'hidden' }}>
                                 <div id="invoice-pdf-template" className="invoice-pdf-page bg-white" style={{ transform: `scale(${scale})`, transformOrigin: 'top left' }}>

@@ -162,11 +162,18 @@
 }
 
 .admin-dashboard__cars-table-wrapper {
+    width: 100%;
+    max-width: 100%;
     overflow-x: auto;
+    overflow-y: visible;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x pan-y;
+    overscroll-behavior-x: contain;
 }
 
 .admin-dashboard__cars-table {
     width: 100%;
+    min-width: 680px;
     border-collapse: collapse;
 }
 
@@ -247,4 +254,51 @@
 
 .admin-dashboard__car-title-link:hover {
     color: var(--color-accent);
+}
+
+@media (max-width: 768px) {
+    .admin-dashboard__title {
+        font-size: 1.4rem;
+        margin-bottom: 1rem;
+    }
+
+    .admin-dashboard__stats {
+        gap: 0.625rem;
+        margin-bottom: 1.25rem;
+    }
+
+    .admin-dashboard__stat-card {
+        padding: 1rem 0.75rem;
+    }
+
+    .admin-dashboard__stat-number {
+        font-size: 1.6rem;
+    }
+
+    .admin-dashboard__cars-section {
+        padding: 1rem 0.875rem;
+        margin-bottom: 1.25rem;
+    }
+
+    .admin-dashboard__cars-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.75rem;
+    }
+
+    .admin-dashboard__cars-search {
+        min-width: 0;
+        width: 100%;
+    }
+
+    .admin-dashboard__actions .btn {
+        flex: 1;
+        min-width: 140px;
+        justify-content: center;
+    }
+
+    .admin-dashboard__type-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.625rem;
+    }
 }

@@ -274,11 +274,12 @@
 
 .admin-enquiries__contact-grid {
     display: grid;
-    grid-template-cols: 1fr 1fr;
+    grid-template-columns: 1fr 1fr;
     gap: var(--spacing-md);
     background-color: var(--color-bg-secondary);
     padding: var(--spacing-md);
     border-radius: var(--radius-md);
+    word-break: break-word;
 }
 
 .admin-enquiries__link {
@@ -381,4 +382,91 @@
 @keyframes spin {
     0% { transform: rotate(0deg); }
     100% { transform: rotate(360deg); }
+}
+
+@media (max-width: 900px) {
+    .admin-enquiries {
+        height: auto;
+        min-height: 0;
+        padding: 0;
+        overflow: visible;
+    }
+
+    .admin-enquiries__header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.75rem;
+        margin-bottom: 1rem;
+    }
+
+    .admin-enquiries__title {
+        font-size: 1.4rem;
+    }
+
+    .admin-enquiries__tabs {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        touch-action: pan-x pan-y;
+        flex-wrap: nowrap;
+        margin-bottom: 1rem;
+        gap: 0.25rem;
+    }
+
+    .admin-enquiries__tab-btn {
+        white-space: nowrap;
+        flex-shrink: 0;
+        padding: 0.5rem 0.75rem;
+    }
+
+    .admin-enquiries__layout {
+        flex-direction: column;
+        overflow: visible;
+        gap: 1rem;
+    }
+
+    .admin-enquiries__list-pane {
+        flex: none;
+        max-height: 45vh;
+        min-height: 180px;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .admin-enquiries__detail-pane {
+        flex: none;
+        max-height: none;
+        overflow: visible;
+    }
+
+    .admin-enquiries__detail-header {
+        flex-direction: column;
+        gap: 0.75rem;
+        padding: 1rem;
+    }
+
+    .admin-enquiries__detail-actions {
+        width: 100%;
+        flex-wrap: wrap;
+    }
+
+    .admin-enquiries__detail-actions .btn {
+        flex: 1;
+    }
+
+    .admin-enquiries__detail-body {
+        padding: 1rem;
+    }
+
+    .admin-enquiries__contact-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .admin-enquiries__vehicle-row {
+        flex-wrap: wrap;
+        gap: 0.25rem;
+    }
+
+    .admin-enquiries__item-top {
+        flex-wrap: wrap;
+        gap: 0.35rem;
+    }
 }

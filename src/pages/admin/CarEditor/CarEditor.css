@@ -117,8 +117,24 @@
 }
 
 @media (max-width: 768px) {
-    .form-row {
+    .car-editor__section {
+        padding: 1rem 0.875rem;
+    }
+
+    .car-editor .form-row {
         grid-template-columns: 1fr;
         gap: var(--spacing-md);
+    }
+
+    .car-editor__add-image {
+        margin-left: 0 !important;
+    }
+
+    .car-editor__actions {
+        flex-direction: column-reverse;
+    }
+
+    .car-editor__actions .btn {
+        width: 100%;
     }
 }

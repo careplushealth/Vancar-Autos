@@ -1110,8 +1110,12 @@ export default function ExpenseTracker() {
                         </div>
 
                         {sortedAndFilteredRecords.length > 0 ? (
-                            <div className="expense-tracker__table-scroll">
-                                <table className="expense-tracker__table">
+                            <>
+                                <div className="expense-tracker__swipe-hint">
+                                    <span>← Swipe table left / right →</span>
+                                </div>
+                                <div className="expense-tracker__table-scroll">
+                                    <table className="expense-tracker__table">
                                     <thead>
                                         <tr>
                                             <th onClick={() => handleSort('registration')} style={{ cursor: 'pointer' }}>
@@ -1250,6 +1254,7 @@ export default function ExpenseTracker() {
                                     </tbody>
                                 </table>
                             </div>
+                            </>
                         ) : (
                             <p className="expense-tracker__empty-records">No tracked vehicle records match your criteria.</p>
                         )}
@@ -1347,7 +1352,8 @@ export default function ExpenseTracker() {
                         <div className="expense-tracker__details-expenses">
                             <h4>Workshop Expenses History</h4>
                             {(detailsRecord.expenses || []).length > 0 ? (
-                                <table className="expense-tracker__temp-table">
+                                <div className="expense-tracker__temp-table-container">
+                                    <table className="expense-tracker__temp-table">
                                     <thead>
                                         <tr>
                                             <th>Date</th>
@@ -1391,6 +1397,7 @@ export default function ExpenseTracker() {
                                         })}
                                     </tbody>
                                 </table>
+                                </div>
                             ) : (
                                 <p className="expense-tracker__no-expenses">No reconditioning costs recorded.</p>
                             )}

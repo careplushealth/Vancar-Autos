@@ -600,7 +600,7 @@ export default function BusinessAnalytics() {
 
             {/* Purchaser Spend Summary Cards */}
             <section style={{ marginBottom: '24px' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '16px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '16px' }}>
                     {/* Abbas Spend Card */}
                     <div style={{
                         background: 'var(--color-bg-card)',

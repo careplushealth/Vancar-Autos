@@ -362,7 +362,7 @@ export default function ManageCars() {
                         Total: {cars.length} vehicles ({cars.filter(c => c.status === 'available').length} Available, {cars.filter(c => c.status === 'sold').length} Sold)
                     </p>
                 </div>
-                <div style={{ display: 'flex', gap: '10px' }}>
+                <div className="manage-cars__header-actions">
                     <button 
                         onClick={handleSync} 
                         className="btn btn--secondary" 
@@ -729,7 +729,7 @@ export default function ManageCars() {
                                     />
                                 </div>
 
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '12px' }}>
+                                <div className="manage-cars__modal-grid-2">
                                     <div className="form-group">
                                         <label className="form-label" style={{ fontWeight: '600' }}>
                                             Phone Number <span style={{ color: '#e53935' }}>*</span>

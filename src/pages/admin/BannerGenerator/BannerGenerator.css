@@ -30,6 +30,10 @@
     align-items: start;
 }
 
+.banner-generator__layout > * {
+    min-width: 0;
+}
+
 @media (max-width: 1024px) {
     .banner-generator__layout {
         grid-template-columns: 1fr;
@@ -129,6 +133,19 @@
 }
 
 @media (max-width: 640px) {
+    .banner-generator {
+        padding: 0;
+    }
+
+    .banner-generator__title {
+        font-size: 1.4rem;
+    }
+
+    .banner-generator__preview-toolbar {
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
     .banner-generator__form-grid,
     .banner-generator__export-grid {
         grid-template-columns: 1fr;
